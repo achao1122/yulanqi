@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#111722">
+<title>HTML 测试工作台</title>
+<style>
+:root{--bg:#10151e;--panel:#171f2b;--line:#2b3748;--text:#edf2f8;--muted:#91a0b3}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+button,input,textarea{font:inherit}
+button{cursor:pointer;color:inherit}
+main{max-width:1440px;margin:auto;padding:16px;display:grid;grid-template-columns:1fr 1fr;gap:13px;min-height:100vh}
+.column{background:var(--panel);border:1px solid var(--line);border-radius:13px;min-width:0;display:flex;flex-direction:column;overflow:hidden}
+.colhead{padding:14px 15px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:10px}
+.coltitle{display:flex;align-items:center;gap:9px;min-width:0}
+.dot{width:8px;height:8px;border-radius:50%;background:#e2bd74;flex:none}
+.dot.green{background:#7bcda2}
+h2{font-size:14px;margin:0}
+.sub{font-size:11px;color:var(--muted);margin-top:4px}
+.tabs{display:flex;gap:7px;flex:none}
+.tab{border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:8px;padding:10px 14px;font-size:13px}
+.tab.active{background:#2a3d57;border-color:#3c587c;color:#e4efff}
+input,textarea{width:100%;background:#101720;border:1px solid var(--line);border-radius:8px;color:var(--text);padding:11px;outline:none}
+input:focus,textarea:focus{border-color:#6389bb}
+textarea{resize:vertical;min-height:115px;font:13px/1.55 ui-monospace,monospace}
+.btn,.mini,.previewclose{border:1px solid var(--line);background:#1d2735;border-radius:8px}
+.btn{padding:10px 14px;font-size:13px}
+.btn.primary{background:#31527d;border-color:#426b9f}
+.btn.danger{background:#6b3036;border-color:#91434b}
+.queuehead{padding:12px 14px 8px;display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:12px}
+.filelist{padding:0 11px 13px;display:flex;flex-direction:column;gap:9px;min-height:160px;flex:1}
+.filecard{background:#111923;border:1px solid var(--line);border-radius:10px;padding:12px;user-select:none;-webkit-user-select:none}
+.filecard.selected{border-color:#6389bb;background:#192638}
+.fileinfo{min-width:0;flex:1}
+.fileinfo strong{display:block;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fileactions{display:flex;gap:7px;margin-top:11px;width:100%}
+.mini{flex:1 1 0;min-width:0;padding:10px 3px;font-size:12px;min-height:39px;white-space:nowrap}
+.mini:nth-child(2){flex-grow:1.25}
+.mini:nth-child(3),.mini:nth-child(4),.mini:nth-child(5){flex-grow:.8}
+.mini:nth-child(6){flex-grow:1.35}
+.mini.move{background:#204235;border-color:#32634c;color:#c5f1d9}
+.empty{padding:24px 12px;text-align:center;border:1px dashed var(--line);border-radius:9px;color:var(--muted);font-size:13px;line-height:1.7}
+/* 弹窗基础样式 */
+.modalbg{position:fixed;inset:0;background:#05080dcc;display:none;align-items:center;justify-content:center;padding:14px;z-index:20}
+.modalbg.show{display:flex}
+.modal{width:min(680px,100%);max-height:92vh;overflow:auto;background:#171f2b;border:1px solid #39485c;border-radius:14px;padding:16px;box-shadow:0 20px 70px #0009}
+.modalhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex:none}
+.modalhead strong{font-size:15px}
+.modalclose{border:0;background:transparent;color:var(--muted);font-size:27px;padding:0 5px}
+.modal textarea{min-height:230px}
+.modalactions,.confirmactions{display:flex;justify-content:flex-end;gap:9px;margin-top:13px;flex:none}
+/* 新建和修改窗口：扩大尺寸 */
+#newModal .modal{
+ width:min(88vw,1100px);
+ height:82vh;
+ max-height:92vh;
+ padding:25px;
+ display:flex;
+ flex-direction:column;
+ overflow:hidden;
+}
+/* 表单区域 */
+.editfields{display:grid;grid-template-columns:1fr 1fr;gap:12px;flex:none}
+.field{min-width:0;margin-bottom:9px}
+.field label{display:block;font-size:12px;color:var(--muted);margin-bottom:7px}
+.searchrow{display:flex;gap:6px}
+.searchrow input{min-width:0;flex:1}
+.searchbtn{flex:none;padding:10px 13px}
+.searchresult{font-size:12px;color:var(--muted);margin:0 0 9px;flex:none;min-height:15px}
+/* 代码输入区域：占据剩余空间，增加与边框的距离 */
+#newModal .codefield{
+ flex:1;
+ min-height:0;
+ display:flex;
+ flex-direction:column;
+}
+#newModal .codefield textarea{
+ display:block;
+ flex:1;
+ width:100%;
+ height:100%;
+ min-height:0;
+ resize:none;
+ padding:50px;
+ border-radius:9px;
+ font:13px/1.65 ui-monospace,monospace;
+}
+/* 确认弹窗保持原尺寸 */
+.confirmmodal{width:min(390px,100%);padding:19px;height:auto;max-height:92vh;display:block;overflow:auto}
+.confirmmessage{font-size:14px;line-height:1.7;color:#c5cfdd;overflow-wrap:anywhere}
+.confirmactions{margin-top:20px}
+/* 预览窗口 */
+#previewModal{padding:12px}
+.previewwindow{width:min(1500px,100%);height:calc(100vh - 24px);background:#171f2b;border:1px solid #39485c;border-radius:13px;display:flex;flex-direction:column;overflow:hidden}
+.previewhead{height:51px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 15px;border-bottom:1px solid var(--line);gap:10px}
+.previewhead strong{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.previewclose{background:#263244;border-radius:7px;padding:7px 13px;font-size:13px;flex:none}
+.previewbody{flex:1;min-height:0;background:white}
+.previewbody iframe{width:100%;height:100%;border:0;display:block;background:white}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#e7edf7;color:#152031;padding:10px 15px;border-radius:8px;font-size:13px;opacity:0;transition:.2s;pointer-events:none;z-index:30}
+.toast.show{opacity:1}
+@media(max-width:850px){
+ main{grid-template-columns:1fr}
+ .column{min-height:350px}
+ #newModal .modal{
+  width:94vw;
+  height:84vh;
+  padding:19px;
+ }
+ #newModal .codefield textarea{padding:17px}
+}
+@media(max-width:500px){
+ main{padding:10px}
+ .colhead{padding:12px}
+ .tabs{gap:5px}
+ .tab{padding:9px 10px;font-size:12px}
+ #newModal .modal{
+  width:96vw;
+  height:86vh;
+  padding:15px;
+ }
+ #newModal .editfields{grid-template-columns:1fr;gap:2px}
+ #newModal .field{margin-bottom:7px}
+ #newModal .searchresult{margin-bottom:7px}
+ #newModal .codefield textarea{padding:15px}
+ .modalactions{margin-top:10px}
+}
+</style>
+</head>
+<body>
+<main>
+<section class="column">
+ <div class="colhead">
+  <div class="coltitle">
+   <span class="dot"></span>
+   <div>
+    <h2>新建导入 · 初步测试</h2>
+    <div class="sub">新代码和导入文件先放在这里</div>
+   </div>
+  </div>
+  <div class="tabs">
+   <button class="tab active" data-mode="new">＋ 新建</button>
+   <button class="tab" data-mode="import">导入 HTML</button>
+  </div>
+ </div>
+ <input id="file" type="file" accept=".html,.htm,text/html" multiple hidden>
+ <div class="queuehead">文件栏</div>
+ <div class="filelist" id="leftItems"></div>
+</section>
+<section class="column">
+ <div class="colhead">
+  <div class="coltitle">
+   <span class="dot green"></span>
+   <div>
+    <h2>待观察 · 进一步测试</h2>
+    <div class="sub">初步通过后放到这里继续测试</div>
+   </div>
+  </div>
+ </div>
+ <div class="queuehead">文件栏</div>
+ <div class="filelist" id="rightItems"></div>
+</section>
+</main>
+<div class="modalbg" id="newModal">
+ <div class="modal">
+  <div class="modalhead">
+   <strong id="modalTitle">新建 HTML 文件</strong>
+   <button class="modalclose" id="closeNew">×</button>
+  </div>
+  <div class="editfields">
+   <div class="field">
+    <label>文件名</label>
+    <input id="change" placeholder="输入文件名">
+   </div>
+   <div class="field">
+    <label>搜索代码</label>
+    <div class="searchrow">
+     <input id="codeSearch" placeholder="输入搜索内容">
+     <button class="btn searchbtn" id="searchButton">搜索</button>
+    </div>
+   </div>
+  </div>
+  <div class="searchresult" id="searchResult"></div>
+  <div class="codefield">
+   <textarea id="code" spellcheck="false" placeholder="粘贴或修改 HTML 代码..."></textarea>
+  </div>
+  <div class="modalactions">
+   <button class="btn" id="cancelNew">取消</button>
+   <button class="btn primary" id="create">创建 HTML 文件</button>
+  </div>
+ </div>
+</div>
+<div class="modalbg" id="confirmModal">
+ <div class="modal confirmmodal">
+  <div class="modalhead">
+   <strong id="confirmTitle">确认操作</strong>
+   <button class="modalclose" id="confirmClose">×</button>
+  </div>
+  <div class="confirmmessage" id="confirmMessage"></div>
+  <div class="confirmactions">
+   <button class="btn" id="confirmCancel">取消</button>
+   <button class="btn primary" id="confirmOK">确定</button>
+  </div>
+ </div>
+</div>
+<div class="modalbg" id="previewModal">
+ <div class="previewwindow">
+  <div class="previewhead">
+   <strong id="previewTitle">HTML 预览</strong>
+   <button class="previewclose" id="closePreview">关闭预览 ×</button>
+  </div>
+  <div class="previewbody">
+   <iframe id="previewFrame" sandbox="allow-scripts allow-forms allow-modals" title="HTML preview"></iframe>
+  </div>
+ </div>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+const STORE='html_test_workbench_v2';
+const $=id=>document.getElementById(id);
+let records=[],selected={left:null,right:null};
+let openPreview=null,previewURL=null,editingId=null,confirmAction=null;
+try{records=JSON.parse(localStorage.getItem(STORE))||[]}catch(e){}
+const esc=s=>String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const makeId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const get=id=>records.find(r=>r.id===id);
+function say(s){
+ $('toast').textContent=s;
+ $('toast').classList.add('show');
+ setTimeout(()=>$('toast').classList.remove('show'),1700);
+}
+function save(){
+ try{localStorage.setItem(STORE,JSON.stringify(records))}
+ catch(e){say('存储空间不足，请导出部分文件')}
+}
+function list(side){
+ return records.filter(r=>r.stage===side).sort((a,b)=>(b.time||0)-(a.time||0));
+}
+function fileName(s){
+ let n=String(s||'未填写改动内容').trim().replace(/\.html?$/i,'').replace(/[\\/:*?"<>|]/g,'_').replace(/[. ]+$/,'').slice(0,60);
+ return (n||'未填写改动内容')+'.html';
+}
+function download(r){
+ if(!r)return;
+ let u=URL.createObjectURL(new Blob([r.code],{type:'text/html;charset=utf-8'}));
+ let a=document.createElement('a');
+ a.href=u;
+ a.download=/\.html?$/i.test(r.name)?r.name:r.name+'.html';
+ a.click();
+ setTimeout(()=>URL.revokeObjectURL(u),500);
+}
+async function copy(r){
+ if(!r)return;
+ try{
+  await navigator.clipboard.writeText(r.code);
+ }catch(e){
+  let t=document.createElement('textarea');
+  t.value=r.code;
+  document.body.appendChild(t);
+  t.select();
+  document.execCommand('copy');
+  t.remove();
+ }
+ say('源码已复制');
+}
+function releasePreview(){
+ if(!previewURL)return;
+ $('previewFrame').src='about:blank';
+ URL.revokeObjectURL(previewURL);
+ previewURL=null;
+}
+function showPreview(r){
+ if(!r)return;
+ releasePreview();
+ openPreview=r.id;
+ $('previewTitle').textContent=r.name;
+ previewURL=URL.createObjectURL(new Blob([r.code],{type:'text/html;charset=utf-8'}));
+ $('previewFrame').src=previewURL;
+ $('previewModal').classList.add('show');
+}
+function closePreview(){
+ $('previewModal').classList.remove('show');
+ openPreview=null;
+ releasePreview();
+}
+/* 打开新建或修改窗口 */
+function openEditor(r=null){
+ editingId=r?.id||null;
+ $('modalTitle').textContent=r?'修改 HTML 文件':'新建 HTML 文件';
+ $('create').textContent=r?'保存修改':'创建 HTML 文件';
+ $('change').value=r?r.name.replace(/\.html?$/i,''):'';
+ $('code').value=r?r.code:'';
+ $('codeSearch').value='';
+ $('searchResult').textContent='';
+ const codeInput=$('code');
+ /* 先设为只读，再自动聚焦，避免自动弹出输入法 */
+ codeInput.readOnly=true;
+ $('newModal').classList.add('show');
+ requestAnimationFrame(()=>{
+  codeInput.focus({preventScroll:true});
+  codeInput.scrollTop=0;
+ });
+}
+/* 用户主动点击代码区后，才允许编辑 */
+const codeInput=$('code');
+function enableCodeEditing(){
+ if(!codeInput.readOnly)return;
+ codeInput.readOnly=false;
+ codeInput.focus({preventScroll:true});
+}
+codeInput.addEventListener('pointerdown',enableCodeEditing);
+codeInput.addEventListener('touchstart',enableCodeEditing,{passive:true});
+function closeNew(){
+ $('newModal').classList.remove('show');
+ editingId=null;
+ $('codeSearch').value='';
+ $('searchResult').textContent='';
+ $('code').readOnly=false;
+}
+function askConfirm(title,message,label,action,danger=false){
+ $('confirmTitle').textContent=title;
+ $('confirmMessage').textContent=message;
+ $('confirmOK').textContent=label;
+ $('confirmOK').classList.toggle('danger',danger);
+ confirmAction=action;
+ $('confirmModal').classList.add('show');
+}
+function closeConfirm(){
+ $('confirmModal').classList.remove('show');
+ confirmAction=null;
+}
+function render(){
+ for(const side of ['left','right']){
+  let arr=list(side);
+  if(!arr.some(r=>r.id===selected[side]))selected[side]=arr[0]?.id||null;
+  $(side+'Items').innerHTML=arr.length?arr.map(r=>`
+   <article class="filecard ${selected[side]===r.id?'selected':''}" data-card="${r.id}" data-side="${side}">
+    <div class="fileinfo"><strong>${esc(r.name)}</strong></div>
+    <div class="fileactions">
+     <button class="mini" data-action="preview">预览</button>
+     <button class="mini" data-action="copy">复制源码</button>
+     <button class="mini" data-action="edit">修改</button>
+     <button class="mini" data-action="export">导出</button>
+     <button class="mini" data-action="delete">删除</button>
+     <button class="mini move" data-action="move">移至另一栏</button>
+    </div>
+   </article>`).join(''):'<div class="empty">文件栏为空</div>';
+ }
+}
+function add(name,change,code){
+ let r={id:makeId(),name,change,code,time:Date.now(),stage:'left'};
+ records.push(r);
+ selected.left=r.id;
+ save();
+ render();
+}
+$('leftItems').onclick=$('rightItems').onclick=async e=>{
+ let btn=e.target.closest('[data-action]');
+ let card=e.target.closest('[data-card]');
+ if(!card)return;
+ let r=get(card.dataset.card),side=card.dataset.side;
+ if(!r)return;
+ if(!btn){
+  selected[side]=r.id;
+  render();
+  return;
+ }
+ e.stopPropagation();
+ let action=btn.dataset.action;
+ if(action==='preview'){
+  selected[side]=r.id;
+  showPreview(r);
+ }else if(action==='copy'){
+  await copy(r);
+ }else if(action==='export'){
+  download(r);
+ }else if(action==='edit'){
+  openEditor(r);
+ }else if(action==='move'){
+  let to=side==='left'?'right':'left';
+  let label=to==='right'?'待观察 · 进一步测试':'新建导入 · 初步测试';
+  askConfirm('移动文件','确定将「'+r.name+'」移至「'+label+'」吗？','确认移动',()=>{
+   r.stage=to;
+   r.time=Date.now();
+   selected[to]=r.id;
+   if(selected[side]===r.id)selected[side]=null;
+   save();
+   render();
+   say('文件已移至目标栏');
+  });
+ }else if(action==='delete'){
+  askConfirm('删除文件','确定删除「'+r.name+'」吗？此操作无法恢复。','确认删除',()=>{
+   records=records.filter(x=>x.id!==r.id);
+   if(openPreview===r.id)closePreview();
+   save();
+   render();
+   say('文件已删除');
+  },true);
+ }
+};
+$('create').onclick=()=>{
+ let code=$('code').value.trim(),change=$('change').value.trim();
+ if(!code)return say('请先填写 HTML 代码');
+ if(!change)return say('请先填写文件名');
+ if(editingId){
+  let r=get(editingId);
+  if(!r)return say('文件不存在');
+  Object.assign(r,{name:fileName(change),change,code});
+  save();
+  closeNew();
+  render();
+  say('文件修改已保存');
+ }else{
+  add(fileName(change),change,code);
+  closeNew();
+  say('已加入左侧文件栏');
+ }
+};
+$('searchButton').onclick=()=>{
+ let q=$('codeSearch').value.trim(),code=$('code');
+ if(!q)return say('请先输入搜索内容');
+ let pos=code.value.toLowerCase().indexOf(q.toLowerCase());
+ if(pos<0){
+  $('searchResult').textContent='没有找到匹配内容';
+  return;
+ }
+ $('searchResult').textContent='找到匹配内容，位置：'+(pos+1);
+ code.focus({preventScroll:true});
+ code.setSelectionRange(pos,pos+q.length);
+ let line=code.value.slice(0,pos).split('\n').length;
+ code.scrollTop=Math.max(0,(line-2)*(parseFloat(getComputedStyle(code).lineHeight)||20));
+};
+$('codeSearch').onkeydown=e=>{
+ if(e.key==='Enter'){e.preventDefault();$('searchButton').click()}
+};
+let selectingCode=false,codeBox=$('code');
+codeBox.addEventListener('touchstart',()=>selectingCode=true,{passive:true});
+document.addEventListener('touchmove',e=>{
+ if(!selectingCode||!e.touches.length)return;
+ let t=e.touches[0],r=codeBox.getBoundingClientRect();
+ if(t.clientX<r.left||t.clientX>r.right||t.clientY<r.top||t.clientY>r.bottom)e.preventDefault();
+},{passive:false,capture:true});
+document.addEventListener('touchend',e=>{if(!e.touches.length)selectingCode=false},{passive:true});
+document.addEventListener('touchcancel',()=>selectingCode=false,{passive:true});
+$('file').onchange=async e=>{
+ let files=Array.from(e.target.files||[]);
+ if(!files.length)return;
+ try{
+  for(let i=files.length-1;i>=0;i--)add(files[i].name,'导入文件：'+files[i].name,await files[i].text());
+  say('已导入 '+files.length+' 个 HTML 文件');
+ }catch(err){say('部分文件读取失败')}
+ e.target.value='';
+};
+document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{
+ document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===t));
+ if(t.dataset.mode==='new')openEditor();
+ else $('file').click();
+});
+$('closeNew').onclick=$('cancelNew').onclick=closeNew;
+$('newModal').onclick=e=>{if(e.target===$('newModal'))closeNew()};
+$('confirmOK').onclick=()=>{
+ let action=confirmAction;
+ closeConfirm();
+ if(action)action();
+};
+$('confirmClose').onclick=$('confirmCancel').onclick=closeConfirm;
+$('confirmModal').onclick=e=>{if(e.target===$('confirmModal'))closeConfirm()};
+$('closePreview').onclick=closePreview;
+$('previewModal').onclick=e=>{if(e.target===$('previewModal'))closePreview()};
+document.addEventListener('keydown',e=>{
+ if(e.key!=='Escape')return;
+ if($('confirmModal').classList.contains('show'))closeConfirm();
+ else if($('previewModal').classList.contains('show'))closePreview();
+ else if($('newModal').classList.contains('show'))closeNew();
+});
+render();
+</script>
+</body>
+</html>
